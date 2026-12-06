@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Mixtape
+Name[da]=Mixtape
+Name[pt]=Mixtape
+Name[pt_BR]=Mixtape
+Name[ar]=Mixtape
+Comment=Download Spotify playlists in the best audio quality
+Comment[da]=Download Spotify-playlister i bedste lydkvalitet
+Comment[pt]=Transfira playlists do Spotify na melhor qualidade de áudio
+Comment[pt_BR]=Baixe playlists do Spotify na melhor qualidade de áudio
+Comment[ar]=نزّل قوائم تشغيل Spotify بأفضل جودة صوت
+Exec=mixtape %u
+Icon=mixtape
+Terminal=false
+Categories=AudioVideo;Audio;Utility;
+StartupWMClass=mixtape

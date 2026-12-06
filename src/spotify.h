@@ -12,6 +12,7 @@ struct TrackInfo {
     QString artist;
     int durationMs = 0;
     QString uri;
+    QString sourceUrl; // Set for direct YouTube/YouTube Music links; empty for Spotify search.
 };
 
 struct PlaylistInfo {

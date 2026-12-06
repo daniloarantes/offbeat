@@ -23,6 +23,25 @@ YtDlpDownloader::YtDlpDownloader(QObject *parent) : TrackDownloader(parent) {
             emit finished(false, QStringLiteral("yt-dlp"));
         }
     });
+
+    connect(&m_fetchProcess, &QProcess::readyReadStandardOutput, this,
+            [this] { m_fetchStdout.append(m_fetchProcess.readAllStandardOutput()); });
+    connect(&m_fetchProcess, &QProcess::readyReadStandardError, this, [this] {
+        const QString chunk = QString::fromUtf8(m_fetchProcess.readAllStandardError());
+        for (const QString &rawLine : chunk.split('\n', Qt::SkipEmptyParts)) {
+            const QString line = rawLine.trimmed();
+            if (line.startsWith(QStringLiteral("ERROR:")))
+                m_fetchError = line.mid(6).trimmed();
+            else if (m_fetchError.isEmpty() && !line.isEmpty())
+                m_fetchError = line;
+        }
+    });
+    connect(&m_fetchProcess, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+            &YtDlpDownloader::handleFetchFinished);
+    connect(&m_fetchProcess, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart && !m_fetchCancelled)
+            emit playlistFetched(false, {}, QStringLiteral("yt-dlp"));
+    });
 }
 
 YtDlpDownloader::~YtDlpDownloader() {
@@ -30,6 +49,11 @@ YtDlpDownloader::~YtDlpDownloader() {
         m_cancelled = true;
         m_process.kill();
         m_process.waitForFinished(1000);
+    }
+    if (m_fetchProcess.state() != QProcess::NotRunning) {
+        m_fetchCancelled = true;
+        m_fetchProcess.kill();
+        m_fetchProcess.waitForFinished(1000);
     }
 }
 
@@ -45,7 +69,7 @@ bool YtDlpDownloader::isRunning() const {
     return m_process.state() != QProcess::NotRunning;
 }
 
-QStringList YtDlpDownloader::buildArguments(const QString &query, const QString &outputBasePath, const QString &format,
+QStringList YtDlpDownloader::buildArguments(const QString &target, const QString &outputBasePath, const QString &format,
                                             const QString &title, const QString &artist, const QString &album,
                                             int trackNumber) {
     QStringList metaArgs;
@@ -75,12 +99,24 @@ QStringList YtDlpDownloader::buildArguments(const QString &query, const QString 
         args << QStringLiteral("--postprocessor-args")
              << QStringLiteral("ExtractAudio+ffmpeg_o:") + metaArgs.join(QChar(' '));
     }
+    const bool isDirectUrl =
+        target.startsWith(QStringLiteral("http://")) || target.startsWith(QStringLiteral("https://"));
     args << QStringLiteral("-o") << outputBasePath + QStringLiteral(".%(ext)s")
-         << QStringLiteral("ytsearch1:") + query;
+         << (isDirectUrl ? target : QStringLiteral("ytsearch1:") + target);
     return args;
 }
 
-bool YtDlpDownloader::start(const QString &query, const QString &outputBasePath, const QString &format,
+QStringList YtDlpDownloader::buildFetchArguments(const QString &url) {
+    return {
+        QStringLiteral("--yes-playlist"),
+        QStringLiteral("--flat-playlist"),
+        QStringLiteral("--dump-single-json"),
+        QStringLiteral("--no-warnings"),
+        url,
+    };
+}
+
+bool YtDlpDownloader::start(const QString &target, const QString &outputBasePath, const QString &format,
                             const QString &title, const QString &artist, const QString &album, int trackNumber) {
     if (isRunning())
         return false;
@@ -94,7 +130,7 @@ bool YtDlpDownloader::start(const QString &query, const QString &outputBasePath,
     m_lastError.clear();
     m_outputBasePath = outputBasePath;
 
-    const QStringList args = buildArguments(query, outputBasePath, format, title, artist, album, trackNumber);
+    const QStringList args = buildArguments(target, outputBasePath, format, title, artist, album, trackNumber);
     m_process.start(executable, args);
     return true;
 }
@@ -105,6 +141,38 @@ void YtDlpDownloader::cancel() {
     m_cancelled = true;
     m_process.terminate();
     m_killTimer.start(2000);
+}
+
+bool YtDlpDownloader::fetchPlaylist(const QString &url) {
+    cancelFetch();
+    const QString executable = QStandardPaths::findExecutable(QStringLiteral("yt-dlp"));
+    if (executable.isEmpty())
+        return false;
+
+    m_fetchCancelled = false;
+    m_fetchStdout.clear();
+    m_fetchError.clear();
+    m_fetchProcess.start(executable, buildFetchArguments(url));
+    return true;
+}
+
+void YtDlpDownloader::cancelFetch() {
+    if (m_fetchProcess.state() == QProcess::NotRunning)
+        return;
+    m_fetchCancelled = true;
+    m_fetchProcess.kill();
+    m_fetchProcess.waitForFinished(1000);
+}
+
+void YtDlpDownloader::handleFetchFinished(int exitCode, QProcess::ExitStatus exitStatus) {
+    m_fetchStdout.append(m_fetchProcess.readAllStandardOutput());
+    if (m_fetchCancelled)
+        return;
+    if (exitStatus == QProcess::NormalExit && exitCode == 0 && !m_fetchStdout.trimmed().isEmpty()) {
+        emit playlistFetched(true, m_fetchStdout, {});
+    } else {
+        emit playlistFetched(false, {}, m_fetchError);
+    }
 }
 
 void YtDlpDownloader::handleStdout() {

@@ -41,11 +41,15 @@ ApplicationWindow {
         if (backend.errorKey === "")
             return ""
         if (backend.errorKey === "invalid_url")
-            return qsTr("Enter a valid Spotify playlist, album, or track link.")
+            return qsTr("Enter a valid Spotify, YouTube, or YouTube Music link.")
         if (backend.errorKey === "network_error")
-            return qsTr("Could not reach Spotify: %1").arg(backend.errorDetail)
+            return qsTr("Could not load link: %1").arg(backend.errorDetail)
+        if (backend.errorKey === "youtube_error")
+            return backend.errorDetail.length > 0
+                   ? qsTr("Could not load link: %1").arg(backend.errorDetail)
+                   : qsTr("Could not read track list from this link.")
         if (backend.errorKey === "parse_failed")
-            return qsTr("Could not read track list from Spotify.")
+            return qsTr("Could not read track list from this link.")
         if (backend.errorKey === "not_found")
             return qsTr("Playlist not found or is private.")
         if (backend.errorKey === "empty_playlist")
@@ -222,7 +226,7 @@ ApplicationWindow {
                         objectName: "urlField"
                         Layout.fillWidth: true
                         text: backend.url
-                        placeholderText: qsTr("Paste a Spotify playlist, album, or track link")
+                        placeholderText: qsTr("Paste a Spotify, YouTube, or YouTube Music link")
                         selectByMouse: true
                         Material.roundedScale: theme.radius
                         onAccepted: backend.loadUrl(text)
@@ -348,7 +352,7 @@ ApplicationWindow {
                             font.bold: true
                             text: backend.loading
                                   ? qsTr("Fetching playlist...")
-                                  : qsTr("Paste a shared Spotify link")
+                                  : qsTr("Paste a Spotify or YouTube link")
                         }
 
                         Label {
@@ -356,7 +360,7 @@ ApplicationWindow {
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.Wrap
                             color: win.mutedColor
-                            text: qsTr("Mixtape fetches the track list and downloads each song in the best audio quality from YouTube.")
+                            text: qsTr("Mixtape loads playlists, albums, and tracks from Spotify, YouTube, or YouTube Music and downloads each song in the best audio quality.")
                         }
 
                         Label {
@@ -796,7 +800,7 @@ ApplicationWindow {
 
             Repeater {
                 model: [
-                    { keys: "Ctrl+L", action: qsTr("Focus the Spotify link field") },
+                    { keys: "Ctrl+L", action: qsTr("Focus the link field") },
                     { keys: "Space", action: qsTr("Start or cancel download") },
                     { keys: "Up / Down", action: qsTr("Move through the track list") },
                     { keys: "X", action: qsTr("Toggle the selected track") },

@@ -72,11 +72,13 @@ public:
 
     TrackModel *tracks() { return &m_tracks; }
 
-    // Loads playlist metadata from a Spotify share URL or URI.
+    // Loads playlist metadata from a Spotify, YouTube, or YouTube Music share URL.
     Q_INVOKABLE void loadUrl(const QString &input);
     // Loads playlist metadata from an already-fetched Spotify embed HTML buffer.
     bool loadEmbedHtml(const QByteArray &html, const QString &sourceUrl = {});
-    // Loads a local embed HTML file (useful for offline testing and screenshots).
+    // Loads playlist metadata from yt-dlp --flat-playlist --dump-single-json output.
+    bool loadYouTubeJson(const QByteArray &json, const QString &sourceUrl = {});
+    // Loads a local embed HTML or yt-dlp JSON file (useful for offline testing and screenshots).
     bool loadLocalFile(const QString &path);
 
     Q_INVOKABLE void startDownload();
@@ -109,6 +111,7 @@ signals:
 
 private:
     void setError(const QString &key, const QString &detail = {});
+    void applyPlaylistInfo(const Spotify::PlaylistInfo &info);
     void fetchEmbedPage(const QUrl &embedUrl);
     void resolveShortLink(const QUrl &shortUrl);
     void startQueue(const QList<int> &rows);

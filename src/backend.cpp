@@ -1,6 +1,7 @@
 #include "backend.h"
 #include "portalfolderpicker.h"
 #include "spotify.h"
+#include "youtube.h"
 
 #include <QDesktopServices>
 #include <QDir>
@@ -69,6 +70,19 @@ Backend::Backend(QObject *parent, TrackDownloader *downloader, FolderPicker *pic
         emit progressChanged();
         startNextInQueue();
     });
+
+    connect(m_downloader, &TrackDownloader::playlistFetched, this,
+            [this](bool ok, const QByteArray &jsonData, const QString &errorMessage) {
+                if (!m_loading)
+                    return;
+                m_loading = false;
+                emit loadingChanged();
+                if (!ok) {
+                    setError(QStringLiteral("youtube_error"), errorMessage);
+                    return;
+                }
+                loadYouTubeJson(jsonData, m_url);
+            });
 }
 
 Backend::~Backend() {
@@ -76,8 +90,11 @@ Backend::~Backend() {
         m_activeReply->abort();
         m_activeReply->deleteLater();
     }
-    if (m_downloader && m_downloader->isRunning())
-        m_downloader->cancel();
+    if (m_downloader) {
+        m_downloader->cancelFetch();
+        if (m_downloader->isRunning())
+            m_downloader->cancel();
+    }
 }
 
 void Backend::setUrl(const QString &url) {
@@ -144,8 +161,9 @@ void Backend::loadUrl(const QString &input) {
         return;
     }
 
-    const Spotify::ParsedUrl parsed = Spotify::parseUrl(trimmed);
-    if (!parsed.valid()) {
+    const Spotify::ParsedUrl parsedSpotify = Spotify::parseUrl(trimmed);
+    const bool isYouTube = !parsedSpotify.valid() && YouTube::isYouTubeUrl(trimmed);
+    if (!parsedSpotify.valid() && !isYouTube) {
         setError(QStringLiteral("invalid_url"));
         return;
     }
@@ -158,14 +176,32 @@ void Backend::loadUrl(const QString &input) {
         m_activeReply->deleteLater();
         m_activeReply = nullptr;
     }
+    m_downloader->cancelFetch();
+
+    if (isYouTube) {
+        m_missingTool = m_downloader->missingTool();
+        emit missingToolChanged();
+        if (m_missingTool == QStringLiteral("yt-dlp")) {
+            setError(QStringLiteral("missing_tool"), m_missingTool);
+            return;
+        }
+        m_loading = true;
+        emit loadingChanged();
+        if (!m_downloader->fetchPlaylist(YouTube::normalizeUrl(trimmed))) {
+            m_loading = false;
+            emit loadingChanged();
+            setError(QStringLiteral("missing_tool"), QStringLiteral("yt-dlp"));
+        }
+        return;
+    }
 
     m_loading = true;
     emit loadingChanged();
 
-    if (parsed.isShortLink) {
+    if (parsedSpotify.isShortLink) {
         resolveShortLink(QUrl::fromUserInput(trimmed));
     } else {
-        fetchEmbedPage(Spotify::embedUrlFor(parsed));
+        fetchEmbedPage(Spotify::embedUrlFor(parsedSpotify));
     }
 }
 
@@ -227,17 +263,7 @@ void Backend::fetchEmbedPage(const QUrl &embedUrl) {
     });
 }
 
-bool Backend::loadEmbedHtml(const QByteArray &html, const QString &sourceUrl) {
-    if (!sourceUrl.isEmpty())
-        setUrl(sourceUrl);
-
-    Spotify::PlaylistInfo info;
-    QString error;
-    if (!Spotify::parseEmbedHtml(html, &info, &error)) {
-        setError(error);
-        return false;
-    }
-
+void Backend::applyPlaylistInfo(const Spotify::PlaylistInfo &info) {
     clearError();
     m_playlistTitle = info.title;
     m_playlistSubtitle = info.subtitle;
@@ -252,6 +278,35 @@ bool Backend::loadEmbedHtml(const QByteArray &html, const QString &sourceUrl) {
     emit playlistChanged();
     emit outputDirChanged();
     emit progressChanged();
+}
+
+bool Backend::loadEmbedHtml(const QByteArray &html, const QString &sourceUrl) {
+    if (!sourceUrl.isEmpty())
+        setUrl(sourceUrl);
+
+    Spotify::PlaylistInfo info;
+    QString error;
+    if (!Spotify::parseEmbedHtml(html, &info, &error)) {
+        setError(error);
+        return false;
+    }
+
+    applyPlaylistInfo(info);
+    return true;
+}
+
+bool Backend::loadYouTubeJson(const QByteArray &json, const QString &sourceUrl) {
+    if (!sourceUrl.isEmpty())
+        setUrl(sourceUrl);
+
+    Spotify::PlaylistInfo info;
+    QString error;
+    if (!YouTube::parseFlatPlaylistJson(json, &info, &error)) {
+        setError(error);
+        return false;
+    }
+
+    applyPlaylistInfo(info);
     return true;
 }
 
@@ -262,6 +317,9 @@ bool Backend::loadLocalFile(const QString &path) {
         return false;
     }
     const QByteArray data = file.readAll();
+    if (data.trimmed().startsWith('{')) {
+        return loadYouTubeJson(data);
+    }
     Spotify::PlaylistInfo preview;
     QString displayUrl;
     if (Spotify::parseEmbedHtml(data, &preview) && !preview.type.isEmpty() && !preview.id.isEmpty())
@@ -273,7 +331,12 @@ QString Backend::trackOutputBasePath(int row) const {
     const TrackItem &track = m_tracks.at(row);
     const int width = m_tracks.rowCount() >= 100 ? 3 : 2;
     const QString prefix = QStringLiteral("%1").arg(track.number, width, 10, QChar('0'));
-    const QString label = track.artist.isEmpty() ? track.title : (track.artist + QStringLiteral(" - ") + track.title);
+    // Avoid duplicating "Artist - Artist - Title" for YouTube titles that already include the artist.
+    const bool titleIncludesArtist =
+        !track.artist.isEmpty()
+        && track.title.startsWith(track.artist + QStringLiteral(" - "), Qt::CaseInsensitive);
+    const QString label =
+        (track.artist.isEmpty() || titleIncludesArtist) ? track.title : (track.artist + QStringLiteral(" - ") + track.title);
     const QString fileBase = prefix + QStringLiteral(" - ") + Spotify::sanitizeFilename(label);
     return QDir(targetFolder()).filePath(fileBase);
 }
@@ -362,16 +425,18 @@ void Backend::startNextInQueue() {
         }
 
         const TrackItem &track = m_tracks.at(row);
-        const QString query = track.artist.isEmpty()
-                                  ? (track.title + QStringLiteral(" audio"))
-                                  : (track.artist + QStringLiteral(" - ") + track.title + QStringLiteral(" audio"));
+        const QString target = !track.sourceUrl.isEmpty()
+                                   ? track.sourceUrl
+                                   : (track.artist.isEmpty()
+                                          ? (track.title + QStringLiteral(" audio"))
+                                          : (track.artist + QStringLiteral(" - ") + track.title + QStringLiteral(" audio")));
 
         m_activeIndex = row;
         m_activeProgress = 0.0;
         m_tracks.setStatus(row, QStringLiteral("downloading"), 0.0, {});
         emit progressChanged();
 
-        if (!m_downloader->start(query, basePath, m_format, track.title, track.artist, m_playlistTitle,
+        if (!m_downloader->start(target, basePath, m_format, track.title, track.artist, m_playlistTitle,
                                  track.number)) {
             m_tracks.setStatus(row, QStringLiteral("failed"), 0.0, QStringLiteral("yt-dlp"));
             m_activeIndex = -1;

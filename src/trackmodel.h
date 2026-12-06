@@ -13,6 +13,7 @@ struct TrackItem {
     int durationMs = 0;
     QString durationText;
     QString uri;
+    QString sourceUrl;
     bool selected = true;
     // "idle", "queued", "downloading", "converting", "done", "skipped", "failed"
     QString status = QStringLiteral("idle");

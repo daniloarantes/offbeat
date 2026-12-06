@@ -19,6 +19,7 @@
 #include "spotify.h"
 #include "theme.h"
 #include "translator.h"
+#include "youtube.h"
 
 namespace {
 
@@ -195,6 +196,7 @@ public:
     QStringList startedQueries;
     QStringList startedFormats;
     QString lastOutputBase;
+    QString lastFetchUrl;
 
     QString missingTool() const override { return toolMissing; }
     bool isRunning() const override { return running; }
@@ -213,11 +215,22 @@ public:
         emit finished(false, QStringLiteral("cancelled"));
     }
 
+    bool fetchPlaylist(const QString &url) override {
+        lastFetchUrl = url;
+        return true;
+    }
+
+    void cancelFetch() override {}
+
     void emitProgress(double fraction, const QString &phase) { emit progress(fraction, phase); }
 
     void finishCurrent(bool ok, const QString &error = {}) {
         running = false;
         emit finished(ok, error);
+    }
+
+    void finishFetch(bool ok, const QByteArray &json, const QString &error = {}) {
+        emit playlistFetched(ok, json, error);
     }
 };
 
@@ -312,6 +325,103 @@ private slots:
         QVERIFY(args.contains("bestaudio/best"));
         QVERIFY(args.contains("opus"));
         QVERIFY(args.contains("ytsearch1:Sting - Fields Of Gold audio"));
+
+        // Direct YouTube URLs are passed straight to yt-dlp without ytsearch1:.
+        const QStringList directArgs = YtDlpDownloader::buildArguments(
+            "https://music.youtube.com/watch?v=KLVq0IAzh1A", "/tmp/01 - Sting - Fields Of Gold", "opus",
+            "Fields Of Gold", "Sting", "Sting Mix", 1);
+        QVERIFY(directArgs.contains("https://music.youtube.com/watch?v=KLVq0IAzh1A"));
+        QVERIFY(!directArgs.contains("ytsearch1:https://music.youtube.com/watch?v=KLVq0IAzh1A"));
+    }
+
+    void youtubeUrlParsing() {
+        QVERIFY(YouTube::isYouTubeUrl("https://www.youtube.com/playlist?list=PLMC9KNkIncKtPzgY-5rmhvj7fax8fdxoj"));
+        QVERIFY(YouTube::isYouTubeUrl("https://music.youtube.com/playlist?list=PLMC9KNkIncKtPzgY-5rmhvj7fax8fdxoj"));
+        QVERIFY(YouTube::isYouTubeUrl("https://music.youtube.com/watch?v=KLVq0IAzh1A&list=RDKLVq0IAzh1A"));
+        QVERIFY(YouTube::isYouTubeUrl("https://www.youtube.com/watch?v=KLVq0IAzh1A"));
+        QVERIFY(YouTube::isYouTubeUrl("https://m.youtube.com/playlist?list=OLAK5uy_abc123"));
+        QVERIFY(YouTube::isYouTubeUrl("https://youtu.be/KLVq0IAzh1A"));
+        QVERIFY(YouTube::isYouTubeUrl("https://music.youtube.com/browse/MPREb_12345"));
+
+        QVERIFY(!YouTube::isYouTubeUrl("https://www.youtube.com/"));
+        QVERIFY(!YouTube::isYouTubeUrl("https://music.youtube.com/"));
+        QVERIFY(!YouTube::isYouTubeUrl("https://example.com/playlist?list=PL123"));
+    }
+
+    void youtubeFlatPlaylistParsing() {
+        const QByteArray playlistJson(
+            "{"
+            "\"_type\":\"playlist\","
+            "\"id\":\"PL123\","
+            "\"title\":\"Acoustic Essentials\","
+            "\"uploader\":\"by Demo Channel\","
+            "\"webpage_url\":\"https://music.youtube.com/playlist?list=PL123\","
+            "\"thumbnails\":[{\"url\":\"https://example.invalid/small.jpg\",\"width\":120},"
+            "{\"url\":\"https://example.invalid/large.jpg\",\"width\":640}],"
+            "\"entries\":["
+            "{\"id\":\"vid1\",\"title\":\"Fields Of Gold\",\"channel\":\"Sting - Topic\",\"duration\":222,\"url\":\"https://music.youtube.com/watch?v=vid1\"},"
+            "{\"id\":\"vid2\",\"title\":\"[Deleted video]\",\"url\":\"https://www.youtube.com/watch?v=vid2\"},"
+            "{\"id\":\"vid3\",\"title\":\"Sting - Fragile\",\"uploader\":\"Sting\",\"duration\":236.4,\"url\":\"vid3\"}"
+            "]}");
+        Spotify::PlaylistInfo info;
+        QString error;
+        QVERIFY(YouTube::parseFlatPlaylistJson(playlistJson, &info, &error));
+        QCOMPARE(info.title, QString("Acoustic Essentials"));
+        QCOMPARE(info.subtitle, QString("Demo Channel"));
+        QCOMPARE(info.coverUrl, QString("https://example.invalid/large.jpg"));
+        QCOMPARE(info.tracks.size(), 2);
+        QCOMPARE(info.tracks[0].artist, QString("Sting"));
+        QCOMPARE(info.tracks[0].sourceUrl, QString("https://music.youtube.com/watch?v=vid1"));
+        QCOMPARE(info.tracks[0].durationMs, 222000);
+        QCOMPARE(info.tracks[1].sourceUrl, QString("https://www.youtube.com/watch?v=vid3"));
+        QCOMPARE(info.tracks[1].durationMs, 236400);
+
+        // Single track JSON without entries.
+        const QByteArray singleJson(
+            "{\"_type\":\"video\",\"id\":\"KLVq0IAzh1A\",\"title\":\"Fields Of Gold\","
+            "\"channel\":\"Sting - Topic\",\"duration\":218,\"webpage_url\":\"https://music.youtube.com/watch?v=KLVq0IAzh1A\"}");
+        Spotify::PlaylistInfo single;
+        QVERIFY(YouTube::parseFlatPlaylistJson(singleJson, &single, &error));
+        QCOMPARE(single.tracks.size(), 1);
+        QCOMPARE(single.tracks[0].sourceUrl, QString("https://music.youtube.com/watch?v=KLVq0IAzh1A"));
+
+        Spotify::PlaylistInfo bad;
+        QVERIFY(!YouTube::parseFlatPlaylistJson("not json", &bad, &error));
+        QCOMPARE(error, QString("parse_failed"));
+    }
+
+    void backendYouTubeLifecycle() {
+        QTemporaryDir musicDir;
+        auto *downloader = new FakeDownloader;
+        auto *picker = new FakeFolderPicker;
+        Backend backend(nullptr, downloader, picker);
+        downloader->setParent(&backend);
+        picker->setParent(&backend);
+        backend.setOutputDir(musicDir.path());
+
+        backend.loadUrl("https://music.youtube.com/playlist?list=PL123");
+        QVERIFY(backend.loading());
+        QCOMPARE(downloader->lastFetchUrl, QString("https://music.youtube.com/playlist?list=PL123"));
+
+        const QByteArray json(
+            "{\"_type\":\"playlist\",\"id\":\"PL123\",\"title\":\"YT Mix\","
+            "\"entries\":["
+            "{\"id\":\"abc\",\"title\":\"Sting - Fields Of Gold\",\"channel\":\"Sting\",\"duration\":218,\"url\":\"https://music.youtube.com/watch?v=abc\"}"
+            "]}");
+        downloader->finishFetch(true, json);
+        QVERIFY(!backend.loading());
+        QCOMPARE(backend.playlistTitle(), QString("YT Mix"));
+        QCOMPARE(backend.trackCount(), 1);
+        // Title already starts with "Sting - ", so filename should not duplicate the artist.
+        QVERIFY(backend.trackOutputBasePath(0).endsWith("/01 - Sting - Fields Of Gold"));
+
+        backend.startDownload();
+        QVERIFY(backend.downloading());
+        QCOMPARE(downloader->startedQueries.size(), 1);
+        QCOMPARE(downloader->startedQueries.first(), QString("https://music.youtube.com/watch?v=abc"));
+        downloader->finishCurrent(true);
+        QVERIFY(!backend.downloading());
+        QCOMPARE(backend.completedCount(), 1);
     }
 
     void backendDownloadLifecycle() {

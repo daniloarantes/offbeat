@@ -2,13 +2,13 @@
 
 ![Mixtape](docs/screenshot.png)
 
-Download shared Spotify playlists, albums, and tracks in the highest available audio quality from YouTube.
+Download playlists, albums, and tracks from Spotify, YouTube, and YouTube Music in the highest available audio quality.
 
 ## Features
 
-- Paste any shared Spotify link (`open.spotify.com/playlist/...`, `album/...`, `track/...`, `spotify:...`, or `spotify.link/...`) — no Spotify API keys or login required.
+- Paste any shared link from **Spotify** (`playlist`, `album`, `track`, `spotify:...`, `spotify.link/...`), **YouTube** (`playlist?list=...`, `watch?v=...`, `youtu.be/...`), or **YouTube Music** (`music.youtube.com/playlist?list=...`, mixes, tracks) — no API keys or login required.
 - Inspect the track list and select or deselect individual songs before downloading.
-- Downloads the best available audio stream via `yt-dlp` and `ffmpeg` in **Opus (Best)**, **FLAC (Lossless)**, **M4A (AAC)**, or **MP3 (320k)** with title, artist, album, and track number metadata.
+- Downloads directly for YouTube / YouTube Music tracks and matches Spotify tracks on YouTube via `yt-dlp` and `ffmpeg` in **Opus (Best)**, **FLAC (Lossless)**, **M4A (AAC)**, or **MP3 (320k)** with title, artist, album, and track number metadata.
 - Skips already downloaded tracks automatically and lets you retry failed tracks with one key.
 - Follows the Omarchy desktop theme (light and dark), Hyprland window rounding, and system language live.
 
@@ -16,7 +16,7 @@ Download shared Spotify playlists, albums, and tracks in the highest available a
 
 | Key | Action |
 | --- | --- |
-| `Ctrl+L` | Focus the Spotify link field |
+| `Ctrl+L` | Focus the link field |
 | `Space` | Start or cancel download |
 | `Up` / `Down` | Move through the track list |
 | `X` | Toggle the selected track |

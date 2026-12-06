@@ -62,6 +62,7 @@ void TrackModel::setTracks(const QList<Spotify::TrackInfo> &tracks) {
         item.durationMs = info.durationMs;
         item.durationText = Spotify::formatDuration(info.durationMs);
         item.uri = info.uri;
+        item.sourceUrl = info.sourceUrl;
         item.selected = true;
         item.status = QStringLiteral("idle");
         m_items.append(item);

@@ -1,17 +1,17 @@
 [Desktop Entry]
 Type=Application
-Name=Mixtape
-Name[da]=Mixtape
-Name[pt]=Mixtape
-Name[pt_BR]=Mixtape
-Name[ar]=Mixtape
+Name=OffBeat
+Name[da]=OffBeat
+Name[pt]=OffBeat
+Name[pt_BR]=OffBeat
+Name[ar]=OffBeat
 Comment=Download Spotify, YouTube, and YouTube Music playlists in the best audio quality
 Comment[da]=Download Spotify-, YouTube- og YouTube Music-playlister i bedste lydkvalitet
 Comment[pt]=Transfira playlists do Spotify, YouTube e YouTube Music na melhor qualidade de áudio
 Comment[pt_BR]=Baixe playlists do Spotify, YouTube e YouTube Music na melhor qualidade de áudio
 Comment[ar]=نزّل قوائم تشغيل Spotify وYouTube وYouTube Music بأفضل جودة صوت
-Exec=mixtape %u
-Icon=mixtape
+Exec=offbeat %u
+Icon=offbeat
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
-StartupWMClass=mixtape
+StartupWMClass=offbeat

@@ -1,4 +1,4 @@
-// mixtape — download Spotify playlists in the best available audio quality.
+// offbeat — download Spotify, YouTube, and YouTube Music playlists in the best available audio quality.
 
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -17,14 +17,14 @@
 
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
-    app.setApplicationName("mixtape");
+    app.setApplicationName("offbeat");
     app.setApplicationVersion("0.1.0");
 
-    // Matches the window to mixtape.desktop, so the compositor (Wayland app_id)
+    // Matches the window to offbeat.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName("mixtape");
-    app.setWindowIcon(QIcon::fromTheme("mixtape", QIcon(":/mixtape.svg")));
+    app.setDesktopFileName("offbeat");
+    app.setWindowIcon(QIcon::fromTheme("offbeat", QIcon(":/offbeat.svg")));
 
     QQuickStyle::setStyle("Material");
 

@@ -1,10 +1,10 @@
-# Mixtape
+# OffBeat
 
 Download playlists, albums, and tracks from **Spotify**, **YouTube**, and **YouTube Music** in the highest available audio quality.
 
 Built for the [Omarchy](https://omarchy.org) desktop with C++ and Qt Quick: single window, keyboard-first, live light/dark theme and language switching, and zero API keys or logins required.
 
-![Mixtape dark theme](docs/screenshot.png)
+![OffBeat dark theme](docs/screenshot.png)
 
 ## Features
 
@@ -54,8 +54,8 @@ sudo pacman -S --needed base-devel cmake qt6-base qt6-declarative qt6-svg qt6-wa
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/<your-username>/mixtape.git
-cd mixtape
+git clone https://github.com/<your-username>/offbeat.git
+cd offbeat
 ```
 
 ### 2. Build and run tests
@@ -67,7 +67,7 @@ bin/test
 
 ### 3. Install
 
-Install for your user (adds `mixtape` to `~/.local/bin` and registers the icon and `.desktop` entry so it appears in the Omarchy app launcher via `Super + Space`):
+Install for your user (adds `offbeat` to `~/.local/bin` and registers the icon and `.desktop` entry so it appears in the Omarchy app launcher via `Super + Space`):
 
 ```bash
 cmake --install build --prefix ~/.local
@@ -97,14 +97,14 @@ xargs rm < build/install_manifest.txt
 
 ## Usage
 
-1. Launch **Mixtape** from the app launcher (`Super + Space`) or from a terminal:
+1. Launch **OffBeat** from the app launcher (`Super + Space`) or from a terminal:
    ```bash
-   mixtape
+   offbeat
    ```
    You can also pass a link directly on the command line to load it on startup:
    ```bash
-   mixtape "https://open.spotify.com/playlist/37i9dQZF1EIYnX1H0s7VDv"
-   mixtape "https://music.youtube.com/playlist?list=PLMC9KNkIncKtPzgY-5rmhvj7fax8fdxoj"
+   offbeat "https://open.spotify.com/playlist/37i9dQZF1EIYnX1H0s7VDv"
+   offbeat "https://music.youtube.com/playlist?list=PLMC9KNkIncKtPzgY-5rmhvj7fax8fdxoj"
    ```
 2. Paste a Spotify, YouTube, or YouTube Music link into the top bar and press `Enter` (or click **Load**).
 3. Review the loaded track list and click rows (or press `X` / `A`) to choose which songs to download.
@@ -113,9 +113,9 @@ xargs rm < build/install_manifest.txt
 
 ## Keyboard shortcuts
 
-Press `?` or `F1` inside Mixtape at any time to view the shortcuts overlay:
+Press `?` or `F1` inside OffBeat at any time to view the shortcuts overlay:
 
-![Mixtape keyboard shortcuts](docs/screenshot-shortcuts.png)
+![OffBeat keyboard shortcuts](docs/screenshot-shortcuts.png)
 
 | Key | Action |
 | --- | --- |
@@ -134,9 +134,9 @@ Press `?` or `F1` inside Mixtape at any time to view the shortcuts overlay:
 
 ## Themes and languages
 
-Mixtape adapts automatically to your Omarchy palette (both dark and light themes), Hyprland window corner radius, and language setting without restarting.
+OffBeat adapts automatically to your Omarchy palette (both dark and light themes), Hyprland window corner radius, and language setting without restarting.
 
-![Mixtape light theme](docs/screenshot-light.png)
+![OffBeat light theme](docs/screenshot-light.png)
 
 Built-in translations: English (`en`), Portuguese (`pt-BR`, `pt`), Danish (`da`), and Arabic (`ar`, with full RTL mirroring).
 

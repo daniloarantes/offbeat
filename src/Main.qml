@@ -10,7 +10,7 @@ ApplicationWindow {
     minimumWidth: 680
     minimumHeight: 480
     visible: true
-    title: "Mixtape"
+    title: "OffBeat"
     color: theme.background
 
     Material.theme: theme.light ? Material.Light : Material.Dark
@@ -333,7 +333,7 @@ ApplicationWindow {
 
                         Image {
                             Layout.alignment: Qt.AlignHCenter
-                            source: "qrc:/mixtape.svg"
+                            source: "qrc:/offbeat.svg"
                             sourceSize: Qt.size(56, 56)
                             visible: !backend.loading
                         }
@@ -360,7 +360,7 @@ ApplicationWindow {
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.Wrap
                             color: win.mutedColor
-                            text: qsTr("Mixtape loads playlists, albums, and tracks from Spotify, YouTube, or YouTube Music and downloads each song in the best audio quality.")
+                            text: qsTr("OffBeat loads playlists, albums, and tracks from Spotify, YouTube, or YouTube Music and downloads each song in the best audio quality.")
                         }
 
                         Label {
@@ -406,7 +406,7 @@ ApplicationWindow {
                                         anchors.centerIn: parent
                                         width: 32
                                         height: 32
-                                        source: "qrc:/mixtape.svg"
+                                        source: "qrc:/offbeat.svg"
                                         sourceSize: Qt.size(32, 32)
                                         visible: coverImage.status !== Image.Ready
                                     }
@@ -864,7 +864,7 @@ ApplicationWindow {
             Label {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: qsTr("Cancel active downloads and quit Mixtape?")
+                text: qsTr("Cancel active downloads and quit OffBeat?")
             }
         }
     }

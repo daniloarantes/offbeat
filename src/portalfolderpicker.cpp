@@ -36,7 +36,7 @@ void PortalFolderPicker::pickFolder(const QString &title, const QString &current
         return;
     }
 
-    const QString token = QStringLiteral("mixtape_") + QUuid::createUuid().toString(QUuid::Id128);
+    const QString token = QStringLiteral("offbeat_") + QUuid::createUuid().toString(QUuid::Id128);
     QString sender = bus.baseService();
     sender.remove(0, 1);
     sender.replace('.', '_');

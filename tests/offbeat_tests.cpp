@@ -250,7 +250,7 @@ public:
 
 } // namespace
 
-class MixtapeTests : public QObject {
+class OffBeatTests : public QObject {
     Q_OBJECT
 
 private slots:
@@ -762,5 +762,5 @@ private slots:
     }
 };
 
-QTEST_MAIN(MixtapeTests)
-#include "mixtape_tests.moc"
+QTEST_MAIN(OffBeatTests)
+#include "offbeat_tests.moc"

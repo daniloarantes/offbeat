@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(mixtape LANGUAGES CXX)
+project(offbeat LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,28 +13,28 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 D
 
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
-file(GLOB mixtape_sources CONFIGURE_DEPENDS src/*.cpp src/*.h)
-list(REMOVE_ITEM mixtape_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
-add_library(mixtape_core STATIC ${mixtape_sources})
-target_include_directories(mixtape_core PUBLIC src)
-target_link_libraries(mixtape_core PUBLIC
+file(GLOB offbeat_sources CONFIGURE_DEPENDS src/*.cpp src/*.h)
+list(REMOVE_ITEM offbeat_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
+add_library(offbeat_core STATIC ${offbeat_sources})
+target_include_directories(offbeat_core PUBLIC src)
+target_link_libraries(offbeat_core PUBLIC
   Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus)
-target_compile_options(mixtape_core PUBLIC -Wall -Wextra)
+target_compile_options(offbeat_core PUBLIC -Wall -Wextra)
 
-add_executable(mixtape src/main.cpp src/resources.qrc)
-target_link_libraries(mixtape PRIVATE mixtape_core)
+add_executable(offbeat src/main.cpp src/resources.qrc)
+target_link_libraries(offbeat PRIVATE offbeat_core)
 
 # The tests load the real Main.qml, so they carry the resources too.
 enable_testing()
-add_executable(mixtape_tests tests/mixtape_tests.cpp src/resources.qrc)
-target_link_libraries(mixtape_tests PRIVATE mixtape_core Qt6::Test)
-add_test(NAME mixtape_tests COMMAND mixtape_tests)
-set_tests_properties(mixtape_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+add_executable(offbeat_tests tests/offbeat_tests.cpp src/resources.qrc)
+target_link_libraries(offbeat_tests PRIVATE offbeat_core Qt6::Test)
+add_test(NAME offbeat_tests COMMAND offbeat_tests)
+set_tests_properties(offbeat_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # `cmake --install build --prefix ~/.local` puts the app in the launcher
 # before it is packaged; a package installs the same files under /usr.
 include(GNUInstallDirs)
-install(TARGETS mixtape RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES share/mixtape.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-install(FILES share/mixtape.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
-install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/mixtape)
+install(TARGETS offbeat RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES share/offbeat.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES share/offbeat.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/offbeat)

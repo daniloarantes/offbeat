@@ -332,6 +332,14 @@ private slots:
             "Fields Of Gold", "Sting", "Sting Mix", 1);
         QVERIFY(directArgs.contains("https://music.youtube.com/watch?v=KLVq0IAzh1A"));
         QVERIFY(!directArgs.contains("ytsearch1:https://music.youtube.com/watch?v=KLVq0IAzh1A"));
+
+        // Infinite YouTube Radio mixes are capped, while regular playlists fetch all items.
+        const QStringList mixArgs =
+            YtDlpDownloader::buildFetchArguments("https://music.youtube.com/watch?v=KLVq0IAzh1A&list=RDKLVq0IAzh1A");
+        QVERIFY(mixArgs.contains("--playlist-end"));
+        const QStringList plArgs =
+            YtDlpDownloader::buildFetchArguments("https://music.youtube.com/playlist?list=PLMC9KNkIncKtPzgY-5rmhvj7fax8fdxoj");
+        QVERIFY(!plArgs.contains("--playlist-end"));
     }
 
     void youtubeUrlParsing() {

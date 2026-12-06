@@ -6,6 +6,8 @@
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QUrl>
+#include <QUrlQuery>
 
 YtDlpDownloader::YtDlpDownloader(QObject *parent) : TrackDownloader(parent) {
     m_killTimer.setSingleShot(true);
@@ -107,13 +109,20 @@ QStringList YtDlpDownloader::buildArguments(const QString &target, const QString
 }
 
 QStringList YtDlpDownloader::buildFetchArguments(const QString &url) {
-    return {
+    QStringList args{
         QStringLiteral("--yes-playlist"),
         QStringLiteral("--flat-playlist"),
         QStringLiteral("--dump-single-json"),
         QStringLiteral("--no-warnings"),
-        url,
     };
+    // Dynamic YouTube/YouTube Music Radio mixes (list=RD..., excluding finite
+    // editorial RDCLAK playlists) paginate indefinitely unless capped.
+    const QString listId = QUrlQuery(QUrl(url)).queryItemValue(QStringLiteral("list"));
+    if (listId.startsWith(QStringLiteral("RD")) && !listId.startsWith(QStringLiteral("RDCLAK"))) {
+        args << QStringLiteral("--playlist-end") << QStringLiteral("50");
+    }
+    args << url;
+    return args;
 }
 
 bool YtDlpDownloader::start(const QString &target, const QString &outputBasePath, const QString &format,

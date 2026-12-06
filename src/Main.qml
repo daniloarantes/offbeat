@@ -240,6 +240,14 @@ ApplicationWindow {
                             urlField.focus = false
                             backend.loadUrl(urlField.text)
                         }
+                        background: Rectangle {
+                            implicitWidth: 88
+                            implicitHeight: 40
+                            radius: theme.radius
+                            color: loadButton.enabled
+                                   ? (loadButton.down ? Qt.darker(theme.accent, 1.12) : theme.accent)
+                                   : win.borderColor
+                        }
                         contentItem: Label {
                             text: loadButton.text
                             font: loadButton.font
@@ -739,6 +747,14 @@ ApplicationWindow {
                                  ? qsTr("Download (%1)").arg(backend.selectedCount)
                                  : qsTr("Download"))
                         onClicked: backend.toggleDownload()
+                        background: Rectangle {
+                            implicitWidth: 128
+                            implicitHeight: 40
+                            radius: theme.radius
+                            color: downloadButton.enabled
+                                   ? (downloadButton.down ? Qt.darker(theme.accent, 1.12) : theme.accent)
+                                   : win.borderColor
+                        }
                         contentItem: Label {
                             text: downloadButton.text
                             font: downloadButton.font

@@ -702,12 +702,22 @@ ApplicationWindow {
                         objectName: "folderButton"
                         flat: true
                         enabled: !backend.downloading
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 120
                         text: qsTr("Save to: %1").arg(win.shortFolderLabel(backend.targetFolder))
                         Material.roundedScale: theme.radius
                         focusPolicy: Qt.NoFocus
                         onClicked: backend.chooseOutputDir()
                         ToolTip.visible: hovered
                         ToolTip.text: backend.targetFolder
+                        contentItem: Label {
+                            text: folderButton.text
+                            font: folderButton.font
+                            color: folderButton.enabled ? theme.foreground : win.mutedColor
+                            horizontalAlignment: Text.AlignLeft
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideMiddle
+                        }
                     }
 
                     Button {
@@ -719,8 +729,6 @@ ApplicationWindow {
                         focusPolicy: Qt.NoFocus
                         onClicked: backend.openOutputDir()
                     }
-
-                    Item { Layout.fillWidth: true }
 
                     Label {
                         objectName: "progressSummary"
